@@ -12,7 +12,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import gradio as gr
-import tensorflow as tf
 import tempfile
 import time
 import traceback
@@ -26,21 +25,46 @@ from src.evaluation.explainability import (
 from src.ui.visualizations import plot_gauge, plot_radar_chart
 
 
-def _predict_prob(model: Any, X: np.ndarray) -> float:
+def _is_distilbert_model(model: Any) -> bool:
+    """Check if model is a DistilBERT wrapper."""
+    return (hasattr(model, 'predict_single') and hasattr(model, 'tokenizer')
+            and hasattr(model, 'device'))
+
+
+def _is_lstm_wrapper(model: Any) -> bool:
+    """Check if model is an LSTMMentalHealthModel wrapper."""
+    return (hasattr(model, 'predict_single') and hasattr(model, 'tokenizer')
+            and hasattr(model, 'threshold') and not hasattr(model, 'device'))
+
+
+def _predict_prob(model: Any, X: Any) -> float:
     """
     Get a single positive-class probability from any model type.
 
-    For XGBoost/sklearn: uses predict_proba()[:,1].
-    For Keras: uses predict() and flattens.
+    Supports XGBoost/sklearn, Keras, and DistilBERT wrapper models.
 
     Args:
-        model: Trained model (Keras or XGBoost).
-        X: Input array (single sample, shape (1, n_features)).
+        model: Trained model (Keras, XGBoost, or DistilBERT).
+        X: Input array or text.
 
     Returns:
         Positive-class probability as a float.
     """
-    if hasattr(model, 'predict_proba'):
+    if _is_lstm_wrapper(model):
+        # LSTM wrapper
+        if isinstance(X, str):
+            prob, _ = model.predict_single(X)
+            return prob
+        probs = model.predict_proba(X)
+        return float(probs[0, 1])
+    elif _is_distilbert_model(model):
+        # DistilBERT wrapper
+        if isinstance(X, str):
+            prob, _ = model.predict_single(X)
+            return prob
+        probs = model.predict_proba(X)
+        return float(probs[0, 1])
+    elif hasattr(model, 'predict_proba'):
         # XGBoost / sklearn API
         return float(model.predict_proba(X)[0, 1])
     else:
@@ -51,13 +75,14 @@ def _predict_prob(model: Any, X: np.ndarray) -> float:
 def create_app(
     diabetes_model: Any,
     heart_model: Any,
-    mental_model: tf.keras.Model,
+    mental_model: Any,
     diabetes_scaler,
     heart_scaler,
     tokenizer,
     fusion_engine: HealthFusionEngine,
     diabetes_features: list[str] | None = None,
-    heart_features: list[str] | None = None
+    heart_features: list[str] | None = None,
+    mental_threshold: float = 0.5
 ) -> gr.Blocks:
     """
     Build the full Gradio Blocks application with 5 tabs.
@@ -176,11 +201,33 @@ def create_app(
         return features_scaled
 
     def _prepare_mental_input(text):
-        """Prepare text input for mental health model."""
-        from src.data.preprocess_text import clean_text, texts_to_padded
-        cleaned = clean_text(text)
-        padded = texts_to_padded([cleaned], tokenizer, maxlen=config.MAX_TEXT_LEN)
-        return padded
+        """Prepare text input for mental health model (LSTM wrapper, DistilBERT, or legacy Keras)."""
+        if _is_lstm_wrapper(mental_model):
+            # LSTM wrapper handles preprocessing internally via predict_single
+            return text  # Pass raw text; wrapper does clean_text_lstm + padding
+        elif _is_distilbert_model(mental_model):
+            # DistilBERT handles its own tokenization and needs raw punctuation
+            from src.data.preprocess_text import clean_text_transformer
+            return clean_text_transformer(text)
+        else:
+            from transformers import PreTrainedTokenizerBase
+            if isinstance(tokenizer, PreTrainedTokenizerBase):
+                from src.data.preprocess_text import clean_text_transformer
+                cleaned = clean_text_transformer(text)
+                encoded = tokenizer(
+                    [cleaned],
+                    truncation=True,
+                    padding='max_length',
+                    max_length=config.MAX_TEXT_LEN,
+                    return_tensors='np'
+                )
+                return encoded['input_ids']
+            else:
+                # Legacy Keras Tokenizer
+                from src.data.preprocess_text import clean_text_lstm, texts_to_padded
+                cleaned = clean_text_lstm(text)
+                padded = texts_to_padded([cleaned], tokenizer, maxlen=config.MAX_TEXT_LEN)
+                return padded
 
     # ---- Tab 1: Physical Health ----
 
@@ -234,7 +281,7 @@ def create_app(
     # ---- Tab 2: Mental Health ----
 
     def predict_mental(text):
-        """Run mental health prediction."""
+        """Run mental health prediction (DistilBERT or LSTM)."""
         try:
             if not text or len(text.strip()) < 5:
                 return (
@@ -244,9 +291,16 @@ def create_app(
                 )
 
             m_input = _prepare_mental_input(text)
-            m_prob = float(mental_model.predict(m_input, verbose=0)[0][0])
 
-            status = "Depressed/Stressed" if m_prob >= 0.5 else "Healthy"
+            # Get probability based on model type
+            if _is_lstm_wrapper(mental_model):
+                m_prob, status = mental_model.predict_single(m_input)
+            elif _is_distilbert_model(mental_model):
+                m_prob, status = mental_model.predict_single(m_input)
+            else:
+                m_prob = float(mental_model.predict(m_input, verbose=0)[0][0])
+                status = "Depressed/Stressed" if m_prob >= mental_threshold else "Healthy"
+
             m_label = {
                 "Depressed/Stressed": m_prob,
                 "Healthy": 1 - m_prob
@@ -273,12 +327,16 @@ def create_app(
             )
 
             # Create highlighted text
-            from src.data.preprocess_text import clean_text
-            cleaned = clean_text(text)
-            words = cleaned.split()
+            # Create highlighted text directly from original words to preserve punctuation
+            import re
+            words = text.split()
             highlighted = []
+            clean_top_tokens = [re.sub(r'[^a-zA-Z0-9]', '', t.lower()) for t in top_tokens]
+            
             for word in words:
-                if word.lower() in [t.lower() for t in top_tokens]:
+                clean_w = re.sub(r'[^a-zA-Z0-9]', '', word.lower())
+                # Exclude empty strings and purely punctuation matches
+                if clean_w and clean_w in clean_top_tokens:
                     highlighted.append((word, "influential"))
                 else:
                     highlighted.append((word, None))
@@ -318,7 +376,12 @@ def create_app(
             # Mental
             if mental_text and len(mental_text.strip()) >= 5:
                 m_input = _prepare_mental_input(mental_text)
-                m_prob = float(mental_model.predict(m_input, verbose=0)[0][0])
+                if _is_lstm_wrapper(mental_model):
+                    m_prob, _ = mental_model.predict_single(m_input)
+                elif _is_distilbert_model(mental_model):
+                    m_prob, _ = mental_model.predict_single(m_input)
+                else:
+                    m_prob = float(mental_model.predict(m_input, verbose=0)[0][0])
             else:
                 m_prob = 0.0
 
@@ -1802,7 +1865,7 @@ def create_app(
                 perf_data = perf_df
             else:
                 perf_data = pd.DataFrame({
-                    'Model': ['Diabetes XGBoost', 'Heart Disease XGBoost', 'Mental Health LSTM'],
+                    'Model': ['Diabetes Stacking Ensemble', 'Heart Calibrated Stacking', 'Mental Health DistilBERT'],
                     'Accuracy': ['—', '—', '—'],
                     'AUC': ['—', '—', '—'],
                     'F1-Score': ['—', '—', '—']
@@ -1830,34 +1893,41 @@ def create_app(
             ## 🛠️ Tech Stack
             | Technology | Purpose |
             |-----------|---------|
-            | **TensorFlow / Keras** | LSTM model training and inference |
-            | **XGBoost** | Gradient-boosted tree models for tabular data |
-            | **scikit-learn** | Data preprocessing, metrics, and feature importance |
+            | **XGBoost + CatBoost + LightGBM** | Stacking Ensemble for tabular models |
+            | **Hugging Face Transformers** | DistilBERT fine-tuning for NLP |
+            | **Optuna** | Bayesian hyperparameter optimization |
+            | **SHAP** | Model explainability and feature importance |
+            | **scikit-learn** | Preprocessing, metrics, calibration, stacking |
+            | **PyTorch** | DistilBERT training backend |
             | **Gradio** | Interactive web-based user interface |
             | **Python 3.10+** | Core programming language |
-            | **matplotlib / seaborn** | Evaluation visualizations |
-            | **Plotly** | Interactive radar charts |
+            | **matplotlib / seaborn / Plotly** | Evaluation visualizations |
 
             ---
 
             ## 🧠 Model Architectures
 
             ### 1. Diabetes Risk Model
-            - **Type:** XGBoost Gradient-Boosted Tree Ensemble
-            - **Config:** 150 estimators, max_depth=3, learning_rate=0.01
+            - **Type:** Stacking Ensemble (XGBoost + CatBoost + LightGBM → Logistic Regression meta)
+            - **Tuning:** Optuna Bayesian HPO with 50 trials per base learner
+            - **CV:** Stratified 5-Fold Cross-Validation with ROC-AUC scoring
             - **Input:** 8 clinical features (Pregnancies, Glucose, BMI, Age, etc.)
             - **Output:** Binary classification (Diabetic / Non-Diabetic)
 
             ### 2. Heart Disease Model
-            - **Type:** XGBoost Gradient-Boosted Tree Ensemble
-            - **Config:** 100 estimators, max_depth=4, learning_rate=0.05
+            - **Type:** Calibrated Stacking Ensemble (XGBoost + CatBoost + LightGBM → LR meta → Isotonic Calibration)
+            - **Tuning:** Optuna Bayesian HPO with 50 trials per base learner
+            - **Calibration:** CalibratedClassifierCV with isotonic regression
+            - **Explainability:** SHAP Summary, Waterfall, and Feature Importance plots
             - **Input:** 20 features (5 continuous + 15 one-hot encoded categorical)
             - **Output:** Binary classification (Heart Disease / Healthy)
 
-            ### 3. Mental Health LSTM
-            - **Type:** LSTM Recurrent Neural Network
-            - **Layers:** Embedding(5000, 64) → SpatialDropout1D → LSTM(64) → Dense(32) → Sigmoid
-            - **Input:** Text sequences (patient journal entries)
+            ### 3. Mental Health Transformer
+            - **Type:** DistilBERT (Hugging Face Transformers)
+            - **Architecture:** `distilbert-base-uncased` + classification head (2 classes)
+            - **Training:** Fine-tuning with AdamW, linear LR scheduling, gradient clipping
+            - **Features:** Dynamic padding, attention masks, early stopping on val AUC
+            - **Input:** Raw text (patient journal entries)
             - **Output:** Binary classification (Depressed/Stressed / Healthy)
 
             ---

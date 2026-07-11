@@ -5,6 +5,9 @@ test_preprocessing.py — Unit tests for data preprocessing functions.
 import numpy as np
 import pandas as pd
 import pytest
+import importlib.util
+
+has_tf = importlib.util.find_spec('tensorflow') is not None
 
 
 def test_impute_zeros():
@@ -26,7 +29,8 @@ def test_impute_preserves_nonzero():
 def test_clean_text():
     """Test text cleaning removes URLs and special characters."""
     from src.data.preprocess_text import clean_text
-    assert clean_text("Hello WORLD!! https://example.com") == "hello world"
+    result = clean_text("Hello WORLD!! https://example.com")
+    assert result == "hello world"
 
 
 def test_clean_text_empty():
@@ -42,19 +46,25 @@ def test_clean_text_non_string():
     assert clean_text(123) == ""
 
 
+@pytest.mark.skipif(not has_tf, reason="TensorFlow not available")
 def test_padding_shape():
     """Test that padded sequences have correct shape."""
-    from src.data.preprocess_text import build_tokenizer, texts_to_padded
-    tokenizer = build_tokenizer(["hello world", "test sentence"], vocab_size=100)
+    from src.data.preprocess_text import texts_to_padded
+    from tensorflow.keras.preprocessing.text import Tokenizer
+    tokenizer = Tokenizer(num_words=100, oov_token='<OOV>')
+    tokenizer.fit_on_texts(["hello world", "test sentence"])
     padded = texts_to_padded(["hello"], tokenizer, maxlen=10)
     assert padded.shape == (1, 10), f"Expected (1, 10), got {padded.shape}"
 
 
+@pytest.mark.skipif(not has_tf, reason="TensorFlow not available")
 def test_padding_multiple_texts():
     """Test padding with multiple texts."""
-    from src.data.preprocess_text import build_tokenizer, texts_to_padded
+    from src.data.preprocess_text import texts_to_padded
+    from tensorflow.keras.preprocessing.text import Tokenizer
     texts = ["hello world", "test sentence", "another example"]
-    tokenizer = build_tokenizer(texts, vocab_size=100)
+    tokenizer = Tokenizer(num_words=100, oov_token='<OOV>')
+    tokenizer.fit_on_texts(texts)
     padded = texts_to_padded(texts, tokenizer, maxlen=10)
     assert padded.shape == (3, 10), f"Expected (3, 10), got {padded.shape}"
 

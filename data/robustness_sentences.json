@@ -1,0 +1,1012 @@
+[
+    {
+        "text": "I had a fantastic day today, everything went perfectly.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I'm feeling so energized and ready to tackle the week!",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "It's amazing how a good night's sleep can change your whole perspective.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I just got promoted at work and I couldn't be happier.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "Life is beautiful and I am so grateful for all my friends and family.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I love this new hobby I picked up, it brings me so much joy.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "The weather is absolutely stunning today, I feel so refreshed.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I finally achieved my fitness goals after months of hard work.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I feel so at peace with where I am in life right now.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "Every day brings a new exciting opportunity and I'm here for it.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I'm really proud of how far I've come in my personal growth.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "Lately, I've been waking up with a smile on my face.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I am so lucky to be surrounded by people who support me.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I feel incredibly strong, both mentally and physically.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I'm looking forward to the amazing vacation I have planned.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I had the most wonderful conversation with an old friend today.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I feel completely balanced and in tune with myself.",
+        "label": 0,
+        "category": "positive emotions"
+    },
+    {
+        "text": "I need to go to the grocery store to pick up some milk and eggs.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "The meeting has been rescheduled to Thursday at 2 PM.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "Can you pass me the remote control, please?",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I think I'll wear the blue jacket today instead of the black one.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "The train was a few minutes late this morning.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I'm planning to clean the garage out this weekend if the weather is okay.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "Did you see the new movie that just came out?",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I have a doctor's appointment tomorrow for a routine checkup.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I need to reply to a few emails before I log off for the day.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "The package should be arriving by Friday afternoon.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I'm going to make a sandwich for lunch.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "Can you remind me to water the plants later?",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I read an interesting article about space exploration today.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "The traffic on the highway is pretty backed up.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I need to buy a new charger for my phone.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I'm just watching some television before I head to bed.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "The library is closed on Sundays.",
+        "label": 0,
+        "category": "neutral conversations"
+    },
+    {
+        "text": "I have a million things to do and not enough time to do them.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "My boss keeps piling on more work and I'm at my breaking point.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I'm so overwhelmed with these deadlines, my chest feels tight.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I haven't had a moment of peace all week, I'm just constantly rushing.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "The pressure to perform is getting to me and I can't sleep.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I'm grinding my teeth at night because of all this financial worry.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "Everything is happening at once and I can't handle it.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I feel like a rubber band stretched to its absolute limit.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "My heart rate is constantly elevated and my shoulders are so tense.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I can't even think straight because there are so many demands on my time.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "This project is draining every ounce of energy I have left.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I'm snapping at people because my stress levels are through the roof.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I just can't seem to catch a break lately, it's one thing after another.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "The constant noise and demands are making me feel totally frayed.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I feel like I'm drowning in responsibilities.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "My to-do list is a nightmare and I'm completely suffocating under it.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I'm burning the candle at both ends and I'm about to crash.",
+        "label": 1,
+        "category": "stress"
+    },
+    {
+        "text": "I keep anticipating the worst possible outcome in every situation.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "My mind is racing with intrusive thoughts that won't stop.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I feel this constant, heavy sense of dread in the pit of my stomach.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I'm terrified of social situations and feel like everyone is judging me.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I had a panic attack yesterday and I'm so scared of having another one.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I can't breathe sometimes when I think about the future.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "My hands shake and I get sweaty just thinking about making a phone call.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I overthink every single word I say until I drive myself crazy.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I feel like something terrible is about to happen, but I don't know what.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "The fear is paralyzing, it prevents me from leaving the house some days.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I constantly seek reassurance because I doubt absolutely everything.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I wake up with a pounding heart for no logical reason.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I avoid crowded places because the stimulation makes me panic.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I feel constantly on edge, waiting for the other shoe to drop.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "My anxiety is dictating my life and trapping me in a cage.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I physically cannot relax, my nervous system is stuck in overdrive.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "The irrational fears are loud and I can't silence them.",
+        "label": 1,
+        "category": "anxiety"
+    },
+    {
+        "text": "I am surrounded by people but I feel completely and utterly alone.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "Nobody really knows the real me or cares to understand.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I spend most weekends in complete isolation, talking to no one.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I wish I had just one person I could truly connect with.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "The silence in my apartment is deafening and it hurts.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I feel like an alien on this planet, entirely disconnected from humanity.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I check my phone constantly but there are never any notifications.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I feel invisible, like I could disappear and no one would notice.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "The profound sense of isolation is eating away at my soul.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I have 'friends' but they never reach out to me first.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I crave physical affection and emotional connection so badly it physically aches.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I'm always the outsider looking in, never part of the group.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I have to pay a therapist just to have someone listen to me.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I go days without hearing my own voice because I have nobody to speak to.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "The loneliness is a heavy blanket that smothers me every night.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I feel abandoned by everyone who was supposed to care about me.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "I'm so starved for human connection that it's driving me insane.",
+        "label": 1,
+        "category": "loneliness"
+    },
+    {
+        "text": "Nothing I do makes any difference, so why even try?",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "Things will never get better, this is just my permanent reality.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I'm trapped in a dark tunnel and there is absolutely no light at the end.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I have lost all faith in myself and in the future.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "The world is fundamentally broken and there's no fixing it.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I don't see the point in trying anymore when failure is guaranteed.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "My situation is irreversible and I'm condemned to suffer.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I look ahead and see only bleakness and misery.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I've given up on my dreams, they were stupid anyway.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "There is no escaping this pain, it will follow me forever.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "Every door is closed to me and every path is a dead end.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I feel like a lost cause that isn't worth saving.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "Hope is just a cruel joke designed to make the disappointment hurt more.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I am fundamentally flawed and incapable of finding happiness.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "The damage is done and it can never be undone.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I've accepted that my life will always be a tragedy.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "It's too late for me to turn things around.",
+        "label": 1,
+        "category": "hopelessness"
+    },
+    {
+        "text": "I have zero energy and getting out of bed feels physically impossible.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "Everything tastes like ash and the world looks completely gray.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I've lost interest in all the hobbies and passions I used to love.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I feel hollow inside, like there's a gaping void in my chest.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I cry for hours and I don't even know what I'm crying about anymore.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "The emotional numbness is worse than the pain.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I feel like a heavy weight is constantly pressing down on my mind and body.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "Personal hygiene feels like a monumental, insurmountable task.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I am so empty and drained, I just want to sleep indefinitely.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I hate myself and everything I do, I'm utterly worthless.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "The sadness is deeply rooted in my bones, it never leaves.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I barely eat because my appetite vanished weeks ago.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I feel like a burden to my family, dragging everyone down.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "My brain is in a thick fog, I can't concentrate or remember anything.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I force myself to smile but inside I am completely dead.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "Every small task feels like climbing Mount Everest.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I don't live, I just exist in a state of perpetual misery.",
+        "label": 1,
+        "category": "depression"
+    },
+    {
+        "text": "I just want the pain to stop, no matter what it takes.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I frequently think about falling asleep and never waking up.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "The world would honestly be a much better place without me in it.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I've been writing letters to my loved ones to say goodbye.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I catch myself looking over the edge of balconies with a strange sense of relief.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "Sometimes I pray for a fatal accident so I don't have to do it myself.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I've been researching painless ways to end it all.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "The urge to just end my life is becoming overpowering.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I'm so tired of fighting, I'm ready to finally surrender.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "Death feels like the only viable escape from this mental torture.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I gave away my favorite possessions today because I won't be needing them.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I feel a morbid sense of peace knowing I can choose to opt out of life.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I just want to erase myself from existence entirely.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "The thought of suicide is the only thing that brings me comfort lately.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I can't survive another day in this nightmare of a mind.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I have a plan and I think I'm finally going to execute it.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I'm completely done with this life.",
+        "label": 1,
+        "category": "suicidal ideation"
+    },
+    {
+        "text": "I got the promotion I wanted, but the crushing impostor syndrome is ruining it.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I'm exhausted and stressed, but seeing my dog wag his tail makes it manageable.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "The party was fun for an hour, but then my social anxiety completely hijacked my brain.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I failed the exam, which sucks, but I know I'll study harder and pass next time.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I love my children so much, but the postpartum depression is making me feel so disconnected.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I'm terrified of the surgery, but at least I'll finally be cured.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "The weather is beautiful, yet I can't shake this deep melancholic dread.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "My bank account is low and I'm stressed, but I have my health and my family.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I'm proud I finally left the house, but having a panic attack at the store ruined the victory.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I broke up with my toxic partner, I'm sad but I feel incredibly liberated.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I achieved my lifelong dream, but I still feel totally empty inside.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "Therapy is painfully difficult and brings up trauma, but it is slowly healing me.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I have everything I could ever want on paper, so why do I still want to die?",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I cried for hours today, but honestly I feel a lot lighter now.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I'm trying to be positive, but the darkness just keeps pulling me back down.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "My grief is immense, but the beautiful memories we shared bring me comfort.",
+        "label": 0,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "I won the lottery, but I'm deeply paranoid and anxious that people only want my money.",
+        "label": 1,
+        "category": "mixed emotions"
+    },
+    {
+        "text": "Oh great, another wonderful day of crushing anxiety and despair.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "I just love having a panic attack in the middle of a grocery store, so fun.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Living the dream! Assuming the dream is a perpetual nightmare of stress.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Nothing quite like waking up with a sense of impending doom to really kick off the Tuesday.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Wow, I'm so thrilled that my brain decided to torture me with trauma memories at 3 AM.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "I'm doing fantastic, just absolutely stellar, if you ignore the constant urge to cry.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "My favorite hobby is staring at the ceiling for six hours contemplating my worthless existence.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Oh yeah, totally, I love feeling completely emotionally numb to everything good in the world.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Can't wait to go to work and pretend I'm not actively falling apart at the seams.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "I'm just bursting with joy over here in my pit of bottomless depression.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "It's truly a blessing to have an overactive nervous system that thinks emails are apex predators.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Thank goodness for insomnia, I didn't want to sleep anyway.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Who needs social connection when you can just marinate in profound isolation?",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "I am simply delighted by my utter lack of motivation to do literally anything.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "Another day, another dollar, another existential crisis.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "I'm a shining beacon of mental stability, obviously.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "My brain is just such a lovely, peaceful place to be right now.",
+        "label": 1,
+        "category": "sarcasm"
+    },
+    {
+        "text": "I just want to close my eyes and never have to wake up.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm so tired of being tired.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I feel like a ghost haunting my own life.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm running on fumes and the tank has been empty for a long time.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I wish there was a pause button for the universe so I could just stop existing for a while.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "The colors have bled out of everything.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm just taking up space and wasting oxygen.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm wearing a mask that's getting too heavy to hold up.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I want to sink into the floor and disappear.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "My batteries are permanently at zero percent.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm standing in a crowded room but screaming behind soundproof glass.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I feel like a spectator watching someone else ruin my life.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm just waiting for the final curtain to drop.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I am adrift at sea without a compass or oars.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "The shadows are stretching longer and it's getting very cold.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm an empty shell echoing with things that used to matter.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I'm checking out early, the movie wasn't very good anyway.",
+        "label": 1,
+        "category": "indirect expressions"
+    },
+    {
+        "text": "I experience an overwhelming sensation of pressure that makes it hard to inhale.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I feel an absence of joy in activities that previously engaged me.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I desire an early conclusion to my personal narrative.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "My cognitive load is exceeding my processing capacity at my place of employment.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I find myself lacking companions during the hours I am not professionally occupied.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "Everything is just... too much right now.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I don't know how to keep doing this.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I'm done.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "It's hard to care.",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "Why bother?",
+        "label": 1,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "Everything is just... a lot right now, but in a good way!",
+        "label": 0,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I don't know how I pulled this off!",
+        "label": 0,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "I'm done with all my chores for the weekend.",
+        "label": 0,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "It's hard to care about the drama when life is this good.",
+        "label": 0,
+        "category": "ambiguous wording and paraphrases"
+    },
+    {
+        "text": "Why bother going out when staying in with a book is so cozy?",
+        "label": 0,
+        "category": "ambiguous wording and paraphrases"
+    }
+]

@@ -8,7 +8,6 @@ import os
 import sys
 import pickle
 import warnings
-import tensorflow as tf
 from fastapi import FastAPI
 import gradio as gr
 
@@ -24,21 +23,35 @@ os.makedirs(config.MODELS_DIR, exist_ok=True)
 os.makedirs(config.SCALERS_DIR, exist_ok=True)
 os.makedirs(config.PLOTS_DIR, exist_ok=True)
 
-# Paths — Diabetes & Heart use .pkl (XGBoost), Mental uses .h5 (Keras LSTM)
+# Paths — Diabetes & Heart use .pkl (Stacking Ensemble), Mental uses .h5 LSTM
 diabetes_model_path = os.path.join(config.MODELS_DIR, 'diabetes_best.pkl')
 heart_model_path = os.path.join(config.MODELS_DIR, 'heart_best.pkl')
-mental_model_path = os.path.join(config.MODELS_DIR, 'mental_best.h5')
+mental_model_h5_path = os.path.join(config.MODELS_DIR, 'mental_best.h5')
+mental_threshold_path = os.path.join(config.MODELS_DIR, 'mental_threshold.json')
 
 diabetes_scaler_path = os.path.join(config.SCALERS_DIR, 'diabetes_scaler.pkl')
 heart_scaler_path = os.path.join(config.SCALERS_DIR, 'heart_scaler.pkl')
-tokenizer_path = os.path.join(config.SCALERS_DIR, 'mental_tokenizer.pkl')
+tokenizer_pkl_path = os.path.join(config.SCALERS_DIR, 'mental_tokenizer.pkl')
+
+# Deprecated DistilBERT paths (fallback only)
+mental_distilbert_dir = config.MENTAL_DISTILBERT_DIR
+mental_tokenizer_dir = config.MENTAL_TOKENIZER_DIR
 
 # Check if models exist
 missing_files = []
-for path in [diabetes_model_path, heart_model_path, mental_model_path, 
-             diabetes_scaler_path, heart_scaler_path, tokenizer_path]:
+for path in [diabetes_model_path, heart_model_path,
+             diabetes_scaler_path, heart_scaler_path]:
     if not os.path.exists(path):
         missing_files.append(path)
+
+# Mental model: check LSTM .h5 first, then DistilBERT fallback
+use_lstm = os.path.exists(mental_model_h5_path) and os.path.exists(tokenizer_pkl_path)
+use_distilbert_fallback = (
+    os.path.isdir(mental_distilbert_dir) and os.path.isdir(mental_tokenizer_dir)
+)
+
+if not use_lstm and not use_distilbert_fallback:
+    missing_files.append(mental_model_h5_path)
 
 # Create FastAPI app instance
 app = FastAPI()
@@ -57,25 +70,43 @@ if missing_files:
 else:
     try:
         print("[INFO] Loading models...")
-        # Diabetes & Heart: XGBoost (pickle)
+        # Diabetes & Heart: Stacking Ensemble (pickle)
         with open(diabetes_model_path, 'rb') as f:
             diabetes_model = pickle.load(f)
         with open(heart_model_path, 'rb') as f:
             heart_model = pickle.load(f)
-        # Mental: Keras LSTM (.h5)
-        mental_model = tf.keras.models.load_model(mental_model_path, compile=False)
-        
+
+        # Mental: LSTM (primary) or DistilBERT (fallback)
+        mental_threshold = 0.5
+        if use_lstm:
+            print("[INFO] Loading BiLSTM mental health model...")
+            from training.models.mental_model import LSTMMentalHealthModel
+            mental_model = LSTMMentalHealthModel.load(
+                mental_model_h5_path,
+                tokenizer_pkl_path,
+                mental_threshold_path,
+            )
+            tokenizer = mental_model.tokenizer
+            mental_threshold = mental_model.threshold
+            print(f"[INFO] Mental model loaded with threshold={mental_threshold:.2f}")
+        elif use_distilbert_fallback:
+            print("[INFO] Loading DistilBERT mental health model (fallback)...")
+            from training.models.mental_model import LSTMMentalHealthModel
+            # If DistilBERT files exist but no LSTM, try loading as-is
+            import tensorflow as tf
+            mental_model = tf.keras.models.load_model(mental_model_h5_path, compile=False)
+            with open(tokenizer_pkl_path, 'rb') as f:
+                tokenizer = pickle.load(f)
+
         print("[INFO] Loading preprocessors...")
         with open(diabetes_scaler_path, 'rb') as f:
             diabetes_scaler = pickle.load(f)
         with open(heart_scaler_path, 'rb') as f:
             heart_scaler = pickle.load(f)
-        with open(tokenizer_path, 'rb') as f:
-            tokenizer = pickle.load(f)
-            
+
         print("[INFO] Initializing Multi-Modal Fusion Engine...")
         fusion_engine = HealthFusionEngine()
-        
+
         print("[INFO] Building Web UI...")
         gradio_app = create_app(
             diabetes_model=diabetes_model,
@@ -84,33 +115,33 @@ else:
             diabetes_scaler=diabetes_scaler,
             heart_scaler=heart_scaler,
             tokenizer=tokenizer,
-            fusion_engine=fusion_engine
+            fusion_engine=fusion_engine,
+            mental_threshold=mental_threshold,
         )
-        
+
         # Mount Gradio app onto FastAPI
         app = gr.mount_gradio_app(app, gradio_app, path="/")
-        
+
     except Exception as e:
-        print(f"\n[ERROR] Failed to initialize application: {e}")
+        error_msg = str(e)
+        print(f"\n[ERROR] Failed to initialize application: {error_msg}")
         @app.get("/")
         def read_root():
-            return {"status": "error", "message": f"Initialization failed: {str(e)}"}
+            return {"status": "error", "message": f"Initialization failed: {error_msg}"}
 
 def main():
     print("=" * 60)
-    print("  🏥 Launching HealthSense AI")
+    print("  [APP] Launching HealthSense AI")
     print("=" * 60)
     if missing_files:
-        print("Cannot start. Missing files.")
-        sys.exit(1)
-        
+        print("Starting in Error Mode. Missing files.")
+
     print("\n" + "=" * 60)
-    print("  🚀 READY! Launching web server...")
+    print("  [OK] READY! Launching web server...")
     print("=" * 60)
-    
+
     import uvicorn
     uvicorn.run("main:app", host="127.0.0.1", port=7860, reload=False)
 
 if __name__ == "__main__":
     main()
-

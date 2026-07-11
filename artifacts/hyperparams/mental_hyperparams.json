@@ -1,0 +1,16 @@
+{
+  "architecture": "BiLSTM_Attention",
+  "best_config": "Optimal_BiLSTM",
+  "vocab_size": 20000,
+  "max_seq_len": 150,
+  "embedding_dim": 128,
+  "lstm_units": 64,
+  "dense_units": 64,
+  "dropout": 0.4,
+  "learning_rate": 0.001,
+  "batch_size": 256,
+  "epochs_trained": 6,
+  "best_val_auc": 0.9875153843219514,
+  "optimal_threshold": 0.1,
+  "training_time_seconds": 1257.49
+}

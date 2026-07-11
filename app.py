@@ -6,10 +6,10 @@ import os
 import sys
 import pickle
 import warnings
-import tensorflow as tf
 
 warnings.filterwarnings('ignore')
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+os.environ['KERAS_BACKEND'] = 'torch'
 
 import config
 from src.ui.app import create_app
@@ -20,22 +20,28 @@ os.makedirs(config.MODELS_DIR, exist_ok=True)
 os.makedirs(config.SCALERS_DIR, exist_ok=True)
 os.makedirs(config.PLOTS_DIR, exist_ok=True)
 
-# Paths — Diabetes & Heart use .pkl (XGBoost), Mental uses .h5 (Keras LSTM)
+# Paths — Diabetes & Heart use .pkl (Stacking Ensemble), Mental uses DistilBERT or .h5 fallback
 diabetes_model_path = os.path.join(config.MODELS_DIR, 'diabetes_best.pkl')
 heart_model_path = os.path.join(config.MODELS_DIR, 'heart_best.pkl')
-mental_model_path = os.path.join(config.MODELS_DIR, 'mental_best.h5')
+mental_distilbert_dir = config.MENTAL_DISTILBERT_DIR
+mental_tokenizer_dir = config.MENTAL_TOKENIZER_DIR
+mental_model_h5_path = os.path.join(config.MODELS_DIR, 'mental_best.h5')
 
 diabetes_scaler_path = os.path.join(config.SCALERS_DIR, 'diabetes_scaler.pkl')
 heart_scaler_path = os.path.join(config.SCALERS_DIR, 'heart_scaler.pkl')
-tokenizer_path = os.path.join(config.SCALERS_DIR, 'mental_tokenizer.pkl')
+tokenizer_pkl_path = os.path.join(config.SCALERS_DIR, 'mental_tokenizer.pkl')
 
 # Check if models exist
 missing_files = []
-for path in [diabetes_model_path, heart_model_path, mental_model_path, 
-             diabetes_scaler_path, heart_scaler_path, tokenizer_path]:
+for path in [diabetes_model_path, heart_model_path,
+             diabetes_scaler_path, heart_scaler_path]:
     if not os.path.exists(path):
         missing_files.append(path)
-        
+
+use_lstm = os.path.exists(mental_model_h5_path) and os.path.exists(tokenizer_pkl_path)
+if not use_lstm:
+    missing_files.append(mental_model_h5_path)
+
 if missing_files:
     print("\n[ERROR] Missing required model or scaler files:")
     for f in missing_files:
@@ -44,26 +50,45 @@ if missing_files:
 
 try:
     print("[INFO] Loading models...")
-    # Diabetes & Heart: XGBoost (pickle)
+    # Diabetes & Heart: Stacking Ensemble (pickle)
     with open(diabetes_model_path, 'rb') as f:
         diabetes_model = pickle.load(f)
     with open(heart_model_path, 'rb') as f:
         heart_model = pickle.load(f)
-    # Mental: Keras LSTM (.h5)
-    mental_model = tf.keras.models.load_model(mental_model_path, compile=False)
-    
+
+    # Mental: Deep Learning Architecture (h5)
+    print("[INFO] Loading Mental Health Deep Learning model (.h5)...")
+    import keras
+    from training.models.optimize_mental import Attention
+    mental_model = keras.models.load_model(mental_model_h5_path, custom_objects={'Attention': Attention}, compile=False)
+    with open(tokenizer_pkl_path, 'rb') as f:
+        tokenizer_data = pickle.load(f)
+    if isinstance(tokenizer_data, dict) and tokenizer_data.get("type") == "huggingface":
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_data["path"])
+    else:
+        tokenizer = tokenizer_data
+
+    # Load optimal threshold if exists
+    mental_threshold = 0.5
+    thresh_path = os.path.join(config.MODELS_DIR, "mental_threshold.json")
+    if os.path.exists(thresh_path):
+        import json
+        with open(thresh_path, "r") as f:
+            t_data = json.load(f)
+            mental_threshold = t_data.get("optimal_threshold", 0.5)
+        print(f"[INFO] Using Optimized Mental Health Threshold: {mental_threshold}")
+
     print("[INFO] Loading preprocessors...")
     with open(diabetes_scaler_path, 'rb') as f:
         diabetes_scaler = pickle.load(f)
     with open(heart_scaler_path, 'rb') as f:
         heart_scaler = pickle.load(f)
-    with open(tokenizer_path, 'rb') as f:
-        tokenizer = pickle.load(f)
-        
+
 except Exception as e:
     print(f"\n[ERROR] Failed to load models or scalers: {e}")
     sys.exit(1)
-    
+
 print("[INFO] Initializing Multi-Modal Fusion Engine...")
 fusion_engine = HealthFusionEngine()
 
@@ -75,7 +100,8 @@ demo = create_app(
     diabetes_scaler=diabetes_scaler,
     heart_scaler=heart_scaler,
     tokenizer=tokenizer,
-    fusion_engine=fusion_engine
+    fusion_engine=fusion_engine,
+    mental_threshold=mental_threshold
 )
 
 if __name__ == "__main__":

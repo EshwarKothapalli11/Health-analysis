@@ -123,9 +123,9 @@ def build_about_html() -> str:
            matplotlib + seaborn</p>
         <hr class="glass-hr">
         <p class="sec-title">🤖 Models</p>
-        <p style="color:#2d4060;"><strong>Diabetes XGBoost</strong> — Gradient-boosted tree ensemble (150 estimators, depth 3)</p>
-        <p style="color:#2d4060;"><strong>Heart Disease XGBoost</strong> — Gradient-boosted tree ensemble (100 estimators, depth 4)</p>
-        <p style="color:#2d4060;"><strong>Mental Health LSTM</strong> — Embedding(64) → LSTM(64) → Dense(32)</p>
+        <p style="color:#2d4060;"><strong>Diabetes Stacking Ensemble</strong> — XGBoost + CatBoost + LightGBM → Logistic Regression meta</p>
+        <p style="color:#2d4060;"><strong>Heart Calibrated Stacking</strong> — Ensembled trees → LR meta → Isotonic Calibration</p>
+        <p style="color:#2d4060;"><strong>Mental Health DistilBERT</strong> — Transformer fine-tuned for sequence classification</p>
         <hr class="glass-hr">
         <p class="sec-title">🔗 Links</p>
         <p style="color:#2d4060;">GitHub: <a href="#" style="color:#4a72b8;">github.com/healthsense-ai</a></p>
@@ -143,7 +143,8 @@ def build_diabetes_inputs(prefix: str = "") -> list:
         gr.Slider(0,  100,  value=20,   step=1,    label="Skin Thickness"),
         gr.Slider(0,  900,  value=80,   step=1,    label="Insulin"),
         gr.Slider(10, 70,   value=25.0, step=0.1,  label="BMI"),
-        gr.Slider(0,  2.5,  value=0.47, step=0.01, label="Diabetes Pedigree Function"),
+        gr.Slider(0,  2.5,  value=0.47, step=0.01,
+                  label="Diabetes Pedigree Function"),
         gr.Slider(1,  120,  value=30,   step=1,    label="Age"),
     ]
 
@@ -153,15 +154,23 @@ def build_heart_inputs(prefix: str = "") -> list:
     return [
         gr.Slider(1,   120, value=50,  step=1,   label="Age"),
         gr.Radio(["Male", "Female"],              label="Sex", value="Male"),
-        gr.Dropdown(["Typical Angina", "Atypical Angina", "Non-Anginal", "Asymptomatic"], label="Chest Pain Type", value="Typical Angina"),
-        gr.Slider(80,  200, value=120, step=1,   label="Resting Blood Pressure"),
+        gr.Dropdown(["Typical Angina", "Atypical Angina", "Non-Anginal",
+                    "Asymptomatic"], label="Chest Pain Type", value="Typical Angina"),
+        gr.Slider(80,  200, value=120, step=1,
+                  label="Resting Blood Pressure"),
         gr.Slider(100, 400, value=200, step=1,   label="Cholesterol"),
         gr.Checkbox(label="Fasting Blood Sugar > 120 mg/dl", value=False),
-        gr.Dropdown(["Normal", "ST-T Abnormality", "LV Hypertrophy"], label="Resting ECG", value="Normal"),
-        gr.Slider(60,  220, value=150, step=1,   label="Max Heart Rate Achieved"),
+        gr.Dropdown(["Normal", "ST-T Abnormality", "LV Hypertrophy"],
+                    label="Resting ECG", value="Normal"),
+        gr.Slider(60,  220, value=150, step=1,
+                  label="Max Heart Rate Achieved"),
         gr.Checkbox(label="Exercise Induced Angina",          value=False),
-        gr.Slider(0,   7,   value=1.0, step=0.1, label="ST Depression (Oldpeak)"),
-        gr.Dropdown(["Up", "Flat", "Down"],       label="ST Slope", value="Flat"),
-        gr.Slider(0,   3,   value=0,   step=1,   label="Number of Major Vessels (CA)"),
-        gr.Dropdown(["Normal", "Fixed Defect", "Reversable Defect"], label="Thalassemia", value="Normal"),
+        gr.Slider(0,   7,   value=1.0, step=0.1,
+                  label="ST Depression (Oldpeak)"),
+        gr.Dropdown(["Up", "Flat", "Down"],
+                    label="ST Slope", value="Flat"),
+        gr.Slider(0,   3,   value=0,   step=1,
+                  label="Number of Major Vessels (CA)"),
+        gr.Dropdown(["Normal", "Fixed Defect", "Reversable Defect"],
+                    label="Thalassemia", value="Normal"),
     ]

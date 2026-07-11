@@ -2,7 +2,7 @@
 evaluator.py — Model evaluation with metrics, plots, and feature importance.
 
 Provides comprehensive evaluation reporting for all three HealthSense AI models.
-Supports both XGBoost (tabular) and Keras (LSTM) model types.
+Supports XGBoost (tabular), Keras (LSTM), and DistilBERT (Transformer) model types.
 Uses a light glassmorphism-inspired plot style.
 """
 
@@ -18,7 +18,9 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import (
     accuracy_score, roc_auc_score, classification_report,
-    confusion_matrix, f1_score
+    confusion_matrix, f1_score, precision_score, recall_score,
+    matthews_corrcoef, cohen_kappa_score, log_loss, brier_score_loss,
+    roc_curve, precision_recall_curve, average_precision_score,
 )
 from sklearn.inspection import permutation_importance
 
@@ -35,18 +37,36 @@ def _is_keras_model(model: Any) -> bool:
         return False
 
 
+def _is_distilbert_model(model: Any) -> bool:
+    """Check if a model is a DistilBERT wrapper model."""
+    return (hasattr(model, 'predict_single') and hasattr(model, 'tokenizer')
+            and hasattr(model, 'device'))  # DistilBERT has .device, LSTM wrapper does not
+
+
+def _is_lstm_wrapper(model: Any) -> bool:
+    """Check if a model is an LSTMMentalHealthModel wrapper."""
+    return (hasattr(model, 'predict_single') and hasattr(model, 'tokenizer')
+            and hasattr(model, 'threshold') and not hasattr(model, 'device'))
+
+
 def _predict_proba(model: Any, X: np.ndarray) -> np.ndarray:
     """
-    Get probability predictions from either a Keras or XGBoost model.
+    Get probability predictions from any supported model type.
 
     Args:
-        model: Trained model (Keras or XGBoost).
+        model: Trained model (Keras, XGBoost, or DistilBERT wrapper).
         X: Input features.
 
     Returns:
         1D array of positive-class probabilities.
     """
-    if _is_keras_model(model):
+    if _is_lstm_wrapper(model):
+        # LSTM wrapper — uses raw Keras model predict on padded sequences
+        return model.model.predict(X, verbose=0).flatten()
+    elif _is_distilbert_model(model):
+        probs = model.predict_proba(X)
+        return probs[:, 1]
+    elif _is_keras_model(model):
         return model.predict(X, verbose=0).flatten()
     else:
         # XGBoost / sklearn API
@@ -89,11 +109,11 @@ class ModelEvaluator:
         """
         Evaluate a trained model on test data.
 
-        Supports both Keras and XGBoost/sklearn models.
+        Supports Keras, XGBoost/sklearn, and DistilBERT models.
 
         Args:
-            model: Trained model (Keras or XGBoost).
-            X_test: Test feature array.
+            model: Trained model.
+            X_test: Test feature array (or list of texts for DistilBERT).
             y_test: True labels.
             model_name: Name identifier for the model.
             threshold: Classification threshold for binary prediction.
@@ -137,18 +157,110 @@ class ModelEvaluator:
 
         return metrics
 
+    def evaluate_extended(
+        self,
+        model: Any,
+        X_test: np.ndarray,
+        y_test: np.ndarray,
+        model_name: str,
+        threshold: float = 0.5
+    ) -> dict:
+        """
+        Extended evaluation with comprehensive metrics.
+
+        Computes all standard metrics plus MCC, Cohen's Kappa,
+        Brier Score, Log Loss, Precision, and Recall.
+
+        Args:
+            model: Trained model.
+            X_test: Test feature array.
+            y_test: True labels.
+            model_name: Name identifier for the model.
+            threshold: Classification threshold.
+
+        Returns:
+            Dictionary containing all computed metrics.
+        """
+        print(f"\n{'='*60}")
+        print(f"  Extended Evaluation Report: {model_name}")
+        print(f"{'='*60}")
+
+        # Predict probabilities
+        y_prob = _predict_proba(model, X_test)
+        y_pred = (y_prob >= threshold).astype(int)
+
+        # Basic metrics
+        acc = accuracy_score(y_test, y_pred)
+        prec = precision_score(y_test, y_pred, zero_division=0)
+        rec = recall_score(y_test, y_pred, zero_division=0)
+        f1 = f1_score(y_test, y_pred, zero_division=0)
+
+        try:
+            auc = roc_auc_score(y_test, y_prob)
+        except ValueError:
+            auc = 0.0
+
+        # Extended metrics
+        mcc = matthews_corrcoef(y_test, y_pred)
+        kappa = cohen_kappa_score(y_test, y_pred)
+
+        try:
+            brier = brier_score_loss(y_test, y_prob)
+        except ValueError:
+            brier = 1.0
+
+        try:
+            logloss = log_loss(y_test, y_prob)
+        except ValueError:
+            logloss = 1.0
+
+        report = classification_report(y_test, y_pred, output_dict=True)
+        cm = confusion_matrix(y_test, y_pred)
+
+        # Print all metrics
+        print(f"\n  Accuracy:       {acc:.4f}")
+        print(f"  Precision:      {prec:.4f}")
+        print(f"  Recall:         {rec:.4f}")
+        print(f"  F1 Score:       {f1:.4f}")
+        print(f"  ROC-AUC:        {auc:.4f}")
+        print(f"  MCC:            {mcc:.4f}")
+        print(f"  Cohen's Kappa:  {kappa:.4f}")
+        print(f"  Brier Score:    {brier:.4f}")
+        print(f"  Log Loss:       {logloss:.4f}")
+        print(f"\n{classification_report(y_test, y_pred)}")
+
+        metrics = {
+            'model_name': model_name,
+            'accuracy': acc,
+            'precision': prec,
+            'recall': rec,
+            'f1_score': f1,
+            'auc': auc,
+            'mcc': mcc,
+            'cohen_kappa': kappa,
+            'brier_score': brier,
+            'log_loss': logloss,
+            'classification_report': report,
+            'confusion_matrix': cm,
+            'y_pred': y_pred,
+            'y_prob': y_prob,
+        }
+
+        return metrics
+
     def plot_training_history(
         self, history: Any, model_name: str
     ) -> str:
         """
         Plot training and validation curves.
 
-        Supports both:
+        Supports:
         - Keras History object (has .history dict with 'loss', 'accuracy', etc.)
-        - XGBoost eval_results dict (has 'validation_0'/'validation_1' with 'logloss', 'auc')
+        - XGBoost eval_results dict (has 'validation_0'/'validation_1')
+        - DistilBERT-style history (has .history with transformer keys)
 
         Args:
-            history: Keras History or XGBoost evals_result dict.
+            history: Keras History, XGBoost evals_result dict, or compatible.
             model_name: Name identifier for saved plot.
 
         Returns:
@@ -159,7 +271,7 @@ class ModelEvaluator:
         apply_light_glass_style(fig, [ax1, ax2])
 
         if hasattr(history, 'history'):
-            # --- Keras History ---
+            # --- Keras / DistilBERT History ---
             ax1.plot(history.history['loss'], color="#4a90d9", linewidth=2.5, label='Train Loss')
             ax1.plot(history.history['val_loss'], color="#9b72d4", linewidth=2.5,
                      label='Val Loss', linestyle="--")
@@ -183,7 +295,6 @@ class ModelEvaluator:
                        framealpha=0.9, edgecolor="#b4cdeb")
         else:
             # --- XGBoost evals_result dict ---
-            # Keys are 'validation_0' (train) and 'validation_1' (val)
             train_key = 'validation_0'
             val_key = 'validation_1'
 
@@ -266,6 +377,141 @@ class ModelEvaluator:
         fig.savefig(path, dpi=150, bbox_inches='tight', facecolor="#eef4fc")
         plt.close(fig)
         print(f"  [SUCCESS] Confusion matrix saved: {path}")
+        return path
+
+    def plot_roc_curve(
+        self,
+        y_true: np.ndarray,
+        y_prob: np.ndarray,
+        model_name: str
+    ) -> str:
+        """
+        Plot ROC curve with AUC score.
+
+        Args:
+            y_true: True labels.
+            y_prob: Predicted positive-class probabilities.
+            model_name: Name identifier for saved plot.
+
+        Returns:
+            File path of the saved plot.
+        """
+        fpr, tpr, _ = roc_curve(y_true, y_prob)
+        auc_score = roc_auc_score(y_true, y_prob)
+
+        fig, ax = plt.subplots(figsize=(8, 6))
+        fig.set_facecolor("#eef4fc")
+        apply_light_glass_style(fig, [ax])
+
+        ax.plot(fpr, tpr, color="#4a90d9", linewidth=2.5,
+                label=f'ROC Curve (AUC = {auc_score:.4f})')
+        ax.fill_between(fpr, tpr, alpha=0.10, color="#4a90d9")
+        ax.plot([0, 1], [0, 1], color="#b4cdeb", linestyle='--', linewidth=1.5,
+                label='Random Classifier')
+        ax.set_title(f'{model_name} — ROC Curve', fontsize=14, fontweight='bold')
+        ax.set_xlabel('False Positive Rate', fontsize=12)
+        ax.set_ylabel('True Positive Rate', fontsize=12)
+        ax.legend(facecolor="#ffffff", labelcolor="#2d4060",
+                  framealpha=0.9, edgecolor="#b4cdeb", loc='lower right')
+        ax.set_xlim([0.0, 1.0])
+        ax.set_ylim([0.0, 1.05])
+
+        plt.tight_layout()
+        path = os.path.join(config.PLOTS_DIR, f'{model_name}_roc.png')
+        fig.savefig(path, dpi=150, bbox_inches='tight', facecolor="#eef4fc")
+        plt.close(fig)
+        print(f"  [SUCCESS] ROC Curve saved: {path}")
+        return path
+
+    def plot_precision_recall_curve(
+        self,
+        y_true: np.ndarray,
+        y_prob: np.ndarray,
+        model_name: str
+    ) -> str:
+        """
+        Plot Precision-Recall curve with average precision score.
+
+        Args:
+            y_true: True labels.
+            y_prob: Predicted positive-class probabilities.
+            model_name: Name identifier for saved plot.
+
+        Returns:
+            File path of the saved plot.
+        """
+        precision, recall, _ = precision_recall_curve(y_true, y_prob)
+        ap_score = average_precision_score(y_true, y_prob)
+
+        fig, ax = plt.subplots(figsize=(8, 6))
+        fig.set_facecolor("#eef4fc")
+        apply_light_glass_style(fig, [ax])
+
+        ax.plot(recall, precision, color="#9b72d4", linewidth=2.5,
+                label=f'PR Curve (AP = {ap_score:.4f})')
+        ax.fill_between(recall, precision, alpha=0.10, color="#9b72d4")
+        ax.set_title(f'{model_name} — Precision-Recall Curve', fontsize=14, fontweight='bold')
+        ax.set_xlabel('Recall', fontsize=12)
+        ax.set_ylabel('Precision', fontsize=12)
+        ax.legend(facecolor="#ffffff", labelcolor="#2d4060",
+                  framealpha=0.9, edgecolor="#b4cdeb", loc='lower left')
+        ax.set_xlim([0.0, 1.0])
+        ax.set_ylim([0.0, 1.05])
+
+        plt.tight_layout()
+        path = os.path.join(config.PLOTS_DIR, f'{model_name}_pr_curve.png')
+        fig.savefig(path, dpi=150, bbox_inches='tight', facecolor="#eef4fc")
+        plt.close(fig)
+        print(f"  [SUCCESS] Precision-Recall Curve saved: {path}")
+        return path
+
+    def plot_calibration_curve(
+        self,
+        y_true: np.ndarray,
+        y_prob: np.ndarray,
+        model_name: str,
+        n_bins: int = 10
+    ) -> str:
+        """
+        Plot calibration curve (reliability diagram).
+
+        Args:
+            y_true: True labels.
+            y_prob: Predicted probabilities.
+            model_name: Name identifier for saved plot.
+            n_bins: Number of bins for calibration.
+
+        Returns:
+            File path of the saved plot.
+        """
+        from sklearn.calibration import calibration_curve
+
+        fraction_of_positives, mean_predicted_value = calibration_curve(
+            y_true, y_prob, n_bins=n_bins, strategy='uniform'
+        )
+
+        fig, ax = plt.subplots(figsize=(8, 6))
+        fig.set_facecolor("#eef4fc")
+        apply_light_glass_style(fig, [ax])
+
+        ax.plot(mean_predicted_value, fraction_of_positives,
+                color="#4a90d9", linewidth=2.5, marker='o', markersize=6,
+                label=f'{model_name}')
+        ax.plot([0, 1], [0, 1], color="#b4cdeb", linestyle='--', linewidth=1.5,
+                label='Perfectly Calibrated')
+        ax.set_title(f'{model_name} — Calibration Curve', fontsize=14, fontweight='bold')
+        ax.set_xlabel('Mean Predicted Probability', fontsize=12)
+        ax.set_ylabel('Fraction of Positives', fontsize=12)
+        ax.legend(facecolor="#ffffff", labelcolor="#2d4060",
+                  framealpha=0.9, edgecolor="#b4cdeb", loc='lower right')
+        ax.set_xlim([0.0, 1.0])
+        ax.set_ylim([0.0, 1.05])
+
+        plt.tight_layout()
+        path = os.path.join(config.PLOTS_DIR, f'{model_name}_calibration.png')
+        fig.savefig(path, dpi=150, bbox_inches='tight', facecolor="#eef4fc")
+        plt.close(fig)
+        print(f"  [SUCCESS] Calibration Curve saved: {path}")
         return path
 
     def compute_permutation_importance(

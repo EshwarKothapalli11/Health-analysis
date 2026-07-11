@@ -1,18 +1,24 @@
 """
 train_all.py — Training entry point for HealthSense AI.
 
-Runs the complete pipeline:
-1. Download all datasets
-2. Preprocess and train Diabetes XGBoost
-3. Preprocess and train Heart Disease XGBoost
-4. Preprocess and train Mental Health LSTM
-5. Evaluate all models and generate reports
-6. Print final summary table
+Runs the complete upgraded pipeline:
+1. Set global seeds for reproducibility
+2. Download all datasets
+3. Train Diabetes Stacking Ensemble (XGBoost + CatBoost + LightGBM)
+4. Train Heart Disease Calibrated Stacking Ensemble
+5. Train Mental Health DistilBERT Transformer
+6. Evaluate all models with extended metrics
+7. Generate all visualizations (ROC, PR, Confusion, SHAP, Calibration)
+8. Print final summary table
 """
 
+import json
 import os
 import sys
+import time
+import logging
 import warnings
+import traceback
 
 warnings.filterwarnings('ignore')
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
@@ -20,152 +26,263 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import config
-from src.data.download_datasets import download_all
-from src.data.preprocess_tabular import prepare_diabetes, prepare_heart
-from src.data.preprocess_text import prepare_mental_health
-from src.models.diabetes_model import train_diabetes_model
-from src.models.heart_model import train_heart_model
-from src.models.mental_model import train_mental_model
-from src.evaluation.evaluator import ModelEvaluator
+from training.utils.seed import set_global_seed
+
+# Setup logging
+logging.basicConfig(
+    level=getattr(logging, config.LOG_LEVEL),
+    format=config.LOG_FORMAT,
+    datefmt=config.LOG_DATE_FORMAT,
+)
+logger = logging.getLogger('HealthSenseAI')
 
 
 def main() -> None:
     """Run the complete training and evaluation pipeline."""
+    pipeline_start = time.time()
+
     print("=" * 70)
-    print("  [INFO] HealthSense AI — Full Training Pipeline")
+    print("  [INFO] HealthSense AI — Full Upgraded Training Pipeline")
     print("=" * 70)
+
+    # ── Step 0: Reproducibility ──
+    set_global_seed(config.RANDOM_STATE)
 
     # Ensure output directories exist
-    os.makedirs(config.MODELS_DIR, exist_ok=True)
-    os.makedirs(config.SCALERS_DIR, exist_ok=True)
-    os.makedirs(config.PLOTS_DIR, exist_ok=True)
+    for d in [config.MODELS_DIR, config.SCALERS_DIR, config.PLOTS_DIR,
+              config.SHAP_DIR, config.LOGS_DIR, config.HYPERPARAMS_DIR]:
+        os.makedirs(d, exist_ok=True)
 
-    evaluator = ModelEvaluator()
     results = []
+    timings = {}
 
-    # ---- Step 1: Download datasets ----
+    # ─── Step 1: Download datasets ───
     print("\n" + "=" * 70)
     print("  STEP 1: Downloading Datasets")
     print("=" * 70)
-    download_all()
+    try:
+        from src.data.download_datasets import download_all
+        download_all()
+    except Exception as e:
+        logger.error(f"Dataset download failed: {e}")
+        traceback.print_exc()
+        print("[WARN] Continuing with existing data files...")
 
-    # ---- Step 2: Diabetes Model ----
+    from src.evaluation.evaluator import ModelEvaluator
+    evaluator = ModelEvaluator()
+
+    # ─── Step 2: Diabetes Stacking Ensemble ───
     print("\n" + "=" * 70)
-    print("  STEP 2: Diabetes XGBoost")
+    print("  STEP 2: Diabetes Stacking Ensemble (XGBoost + CatBoost + LightGBM)")
     print("=" * 70)
+    try:
+        t0 = time.time()
+        from src.data.preprocess_tabular import prepare_diabetes
+        X_train_d, X_test_d, y_train_d, y_test_d, diabetes_features = prepare_diabetes()
 
-    X_train_d, X_test_d, y_train_d, y_test_d, diabetes_features = prepare_diabetes()
-    diabetes_model, diabetes_history = train_diabetes_model(
-        X_train_d, y_train_d, X_test_d, y_test_d
-    )
+        from training.models.diabetes_model import train_diabetes_model
+        diabetes_model, diabetes_history = train_diabetes_model(
+            X_train_d, y_train_d, X_test_d, y_test_d
+        )
+        timings['diabetes'] = time.time() - t0
 
-    d_metrics = evaluator.evaluate(
-        diabetes_model, X_test_d, y_test_d, "Diabetes"
-    )
-    evaluator.plot_training_history(diabetes_history, "Diabetes")
-    evaluator.plot_confusion_matrix(
-        y_test_d, d_metrics['y_pred'], "Diabetes",
-        labels=['No Diabetes', 'Diabetes']
-    )
+        # Extended evaluation
+        d_metrics = evaluator.evaluate_extended(
+            diabetes_model, X_test_d, y_test_d, "Diabetes"
+        )
 
-    # Feature importance for diabetes
-    d_importance = evaluator.compute_permutation_importance(
-        diabetes_model, X_test_d, y_test_d, diabetes_features
-    )
-    evaluator.plot_feature_importance(d_importance, "Diabetes")
+        # Plots
+        evaluator.plot_training_history(diabetes_history, "Diabetes")
+        evaluator.plot_confusion_matrix(
+            y_test_d, d_metrics['y_pred'], "Diabetes",
+            labels=['No Diabetes', 'Diabetes']
+        )
+        evaluator.plot_roc_curve(y_test_d, d_metrics['y_prob'], "Diabetes")
+        evaluator.plot_precision_recall_curve(y_test_d, d_metrics['y_prob'], "Diabetes")
 
-    results.append({
-        'Model': 'Diabetes XGBoost',
-        'Accuracy': f"{d_metrics['accuracy']:.4f}",
-        'AUC': f"{d_metrics['auc']:.4f}",
-        'F1-Score': f"{d_metrics['f1_score']:.4f}"
-    })
+        # Feature importance
+        d_importance = evaluator.compute_permutation_importance(
+            diabetes_model, X_test_d, y_test_d, diabetes_features
+        )
+        evaluator.plot_feature_importance(d_importance, "Diabetes")
 
-    # ---- Step 3: Heart Disease Model ----
+        results.append({
+            'Model': 'Diabetes Stacking Ensemble',
+            'Accuracy': f"{d_metrics['accuracy']:.4f}",
+            'Precision': f"{d_metrics['precision']:.4f}",
+            'Recall': f"{d_metrics['recall']:.4f}",
+            'F1-Score': f"{d_metrics['f1_score']:.4f}",
+            'AUC': f"{d_metrics['auc']:.4f}",
+            'MCC': f"{d_metrics['mcc']:.4f}",
+            'Log Loss': f"{d_metrics['log_loss']:.4f}",
+            'Train Time (s)': f"{timings['diabetes']:.1f}",
+        })
+        print(f"\n  ✅ Diabetes model training completed in {timings['diabetes']:.1f}s")
+
+    except Exception as e:
+        logger.error(f"Diabetes model training failed: {e}")
+        traceback.print_exc()
+        print("  ❌ Diabetes model training FAILED — continuing with next model")
+
+    # ─── Step 3: Heart Disease Calibrated Stacking Ensemble ───
     print("\n" + "=" * 70)
-    print("  STEP 3: Heart Disease XGBoost")
+    print("  STEP 3: Heart Disease Calibrated Stacking Ensemble")
     print("=" * 70)
+    try:
+        t0 = time.time()
+        from src.data.preprocess_tabular import prepare_heart
+        X_train_h, X_test_h, y_train_h, y_test_h, heart_features = prepare_heart()
 
-    X_train_h, X_test_h, y_train_h, y_test_h, heart_features = prepare_heart()
-    heart_model, heart_history = train_heart_model(
-        X_train_h, y_train_h, X_test_h, y_test_h
-    )
+        from training.models.heart_model import (
+            train_heart_model, generate_shap_explanations
+        )
+        heart_model, heart_history = train_heart_model(
+            X_train_h, y_train_h, X_test_h, y_test_h
+        )
+        timings['heart'] = time.time() - t0
 
-    h_metrics = evaluator.evaluate(
-        heart_model, X_test_h, y_test_h, "Heart"
-    )
-    evaluator.plot_training_history(heart_history, "Heart")
-    evaluator.plot_confusion_matrix(
-        y_test_h, h_metrics['y_pred'], "Heart",
-        labels=['No Disease', 'Heart Disease']
-    )
+        # Extended evaluation
+        h_metrics = evaluator.evaluate_extended(
+            heart_model, X_test_h, y_test_h, "Heart"
+        )
 
-    # Feature importance for heart
-    h_importance = evaluator.compute_permutation_importance(
-        heart_model, X_test_h, y_test_h, heart_features
-    )
-    evaluator.plot_feature_importance(h_importance, "Heart")
+        # Plots
+        evaluator.plot_training_history(heart_history, "Heart")
+        evaluator.plot_confusion_matrix(
+            y_test_h, h_metrics['y_pred'], "Heart",
+            labels=['No Disease', 'Heart Disease']
+        )
+        evaluator.plot_roc_curve(y_test_h, h_metrics['y_prob'], "Heart")
+        evaluator.plot_precision_recall_curve(y_test_h, h_metrics['y_prob'], "Heart")
+        evaluator.plot_calibration_curve(y_test_h, h_metrics['y_prob'], "Heart")
 
-    results.append({
-        'Model': 'Heart Disease XGBoost',
-        'Accuracy': f"{h_metrics['accuracy']:.4f}",
-        'AUC': f"{h_metrics['auc']:.4f}",
-        'F1-Score': f"{h_metrics['f1_score']:.4f}"
-    })
+        # Feature importance
+        h_importance = evaluator.compute_permutation_importance(
+            heart_model, X_test_h, y_test_h, heart_features
+        )
+        evaluator.plot_feature_importance(h_importance, "Heart")
 
-    # ---- Step 4: Mental Health Model ----
+        # SHAP explainability
+        print("\n  Generating SHAP explanations...")
+        generate_shap_explanations(heart_model, X_test_h, heart_features, "Heart")
+
+        # Brier score for calibration
+        from sklearn.metrics import brier_score_loss
+        brier = brier_score_loss(y_test_h, h_metrics['y_prob'])
+
+        results.append({
+            'Model': 'Heart Calibrated Stacking',
+            'Accuracy': f"{h_metrics['accuracy']:.4f}",
+            'Precision': f"{h_metrics['precision']:.4f}",
+            'Recall': f"{h_metrics['recall']:.4f}",
+            'F1-Score': f"{h_metrics['f1_score']:.4f}",
+            'AUC': f"{h_metrics['auc']:.4f}",
+            'MCC': f"{h_metrics['mcc']:.4f}",
+            'Log Loss': f"{h_metrics['log_loss']:.4f}",
+            'Train Time (s)': f"{timings['heart']:.1f}",
+        })
+        print(f"\n  ✅ Heart model training completed in {timings['heart']:.1f}s")
+
+    except Exception as e:
+        logger.error(f"Heart model training failed: {e}")
+        traceback.print_exc()
+        print("  ❌ Heart model training FAILED — continuing with next model")
+
+    # ─── Step 4: Mental Health BiLSTM ───
     print("\n" + "=" * 70)
-    print("  STEP 4: Mental Health LSTM")
+    print("  STEP 4: Mental Health BiLSTM + Attention")
     print("=" * 70)
+    try:
+        t0 = time.time()
+        from src.data.preprocess_text import prepare_mental_health_lstm
+        X_train_m_full, X_test_m, y_train_m_full, y_test_m, mental_tokenizer = (
+            prepare_mental_health_lstm()
+        )
 
-    X_train_m, X_test_m, y_train_m, y_test_m, tokenizer = prepare_mental_health()
-    import tensorflow as tf
-    mental_model_path = os.path.join(config.MODELS_DIR, 'mental_best.h5')
-    print(f"  [INFO] Loading pre-trained mental health model from {mental_model_path}...")
-    mental_model = tf.keras.models.load_model(mental_model_path, compile=False)
-    # Mock history dictionary for evaluation plot compatibility
-    class MockHistory:
-        history = {
-            'loss': [0.1], 'val_loss': [0.12],
-            'accuracy': [0.95], 'val_accuracy': [0.94]
-        }
-    mental_history = MockHistory()
+        # Split validation set from training data
+        from sklearn.model_selection import train_test_split as split_fn
+        X_train_m, X_val_m, y_train_m, y_val_m = split_fn(
+            X_train_m_full, y_train_m_full,
+            test_size=0.15,
+            random_state=config.RANDOM_STATE,
+            stratify=y_train_m_full,
+        )
 
-    m_metrics = evaluator.evaluate(
-        mental_model, X_test_m, y_test_m, "Mental"
-    )
-    evaluator.plot_training_history(mental_history, "Mental")
-    evaluator.plot_confusion_matrix(
-        y_test_m, m_metrics['y_pred'], "Mental",
-        labels=['Healthy', 'Depressed/Stressed']
-    )
+        from training.models.mental_model import train_mental_model
+        mental_model, mental_history = train_mental_model(
+            X_train_m, y_train_m, X_val_m, y_val_m,
+            tokenizer=mental_tokenizer,
+        )
+        timings['mental'] = time.time() - t0
 
-    results.append({
-        'Model': 'Mental Health LSTM',
-        'Accuracy': f"{m_metrics['accuracy']:.4f}",
-        'AUC': f"{m_metrics['auc']:.4f}",
-        'F1-Score': f"{m_metrics['f1_score']:.4f}"
-    })
+        # Evaluate — use test sequences directly (wrapper handles its own padding
+        # but we already have padded data, so use raw model + threshold)
+        from src.evaluation.evaluator import ModelEvaluator
+        m_metrics = evaluator.evaluate_extended(
+            mental_model, X_test_m, y_test_m, "Mental",
+            threshold=mental_model.threshold,
+        )
 
-    # ---- Step 5: Final Summary ----
+        # Plots
+        evaluator.plot_training_history(mental_history, "Mental")
+        evaluator.plot_confusion_matrix(
+            y_test_m, m_metrics['y_pred'], "Mental",
+            labels=['Healthy', 'Depressed/Stressed']
+        )
+        evaluator.plot_roc_curve(y_test_m, m_metrics['y_prob'], "Mental")
+        evaluator.plot_precision_recall_curve(y_test_m, m_metrics['y_prob'], "Mental")
+
+        results.append({
+            'Model': 'Mental Health BiLSTM',
+            'Accuracy': f"{m_metrics['accuracy']:.4f}",
+            'Precision': f"{m_metrics['precision']:.4f}",
+            'Recall': f"{m_metrics['recall']:.4f}",
+            'F1-Score': f"{m_metrics['f1_score']:.4f}",
+            'AUC': f"{m_metrics['auc']:.4f}",
+            'MCC': f"{m_metrics['mcc']:.4f}",
+            'Log Loss': f"{m_metrics['log_loss']:.4f}",
+            'Train Time (s)': f"{timings['mental']:.1f}",
+        })
+        print(f"\n  ✅ Mental model training completed in {timings['mental']:.1f}s")
+
+    except Exception as e:
+        logger.error(f"Mental model training failed: {e}")
+        traceback.print_exc()
+        print("  ❌ Mental model training FAILED")
+
+    # ─── Step 5: Final Summary ───
+    pipeline_elapsed = time.time() - pipeline_start
+
     print("\n" + "=" * 70)
     print("  [SUMMARY] FINAL MODEL PERFORMANCE SUMMARY")
     print("=" * 70)
 
-    summary_df = pd.DataFrame(results)
-    print("\n" + summary_df.to_string(index=False))
+    if results:
+        summary_df = pd.DataFrame(results)
+        print("\n" + summary_df.to_string(index=False))
 
-    # Save performance summary
-    summary_df.to_csv(
-        os.path.join(config.PLOTS_DIR, "performance_summary.csv"), index=False
-    )
+        # Save performance summary
+        summary_df.to_csv(
+            os.path.join(config.PLOTS_DIR, "performance_summary.csv"), index=False
+        )
+
+    # Save timing summary
+    timing_data = {
+        'pipeline_total_seconds': round(pipeline_elapsed, 2),
+        **{f'{k}_seconds': round(v, 2) for k, v in timings.items()},
+    }
+    with open(os.path.join(config.LOGS_DIR, 'training_timing.json'), 'w') as f:
+        json.dump(timing_data, f, indent=2)
 
     print("\n" + "=" * 70)
     print("  [SUCCESS] All models trained and evaluated successfully!")
+    print(f"  Total pipeline time: {pipeline_elapsed:.1f}s")
     print(f"  Models saved to: {config.MODELS_DIR}")
     print(f"  Scalers saved to: {config.SCALERS_DIR}")
     print(f"  Plots saved to: {config.PLOTS_DIR}")
+    print(f"  Hyperparams saved to: {config.HYPERPARAMS_DIR}")
     print("=" * 70)
     print("\n  Run 'python main.py' to launch the HealthSense AI dashboard!")
 

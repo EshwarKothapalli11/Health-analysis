@@ -1,0 +1,38 @@
+{
+  "xgboost": {
+    "n_estimators": 218,
+    "max_depth": 8,
+    "learning_rate": 0.1001303991139125,
+    "subsample": 0.7993292420985183,
+    "colsample_bytree": 0.5780093202212182,
+    "min_child_weight": 2,
+    "gamma": 0.2904180608409973,
+    "reg_alpha": 2.1423021757741068,
+    "reg_lambda": 0.10129197956845731
+  },
+  "catboost": {
+    "iterations": 218,
+    "depth": 8,
+    "learning_rate": 0.1001303991139125,
+    "l2_leaf_reg": 0.09846738873614563,
+    "bagging_temperature": 1.5601864044243652,
+    "border_count": 66
+  },
+  "lightgbm": {
+    "n_estimators": 218,
+    "max_depth": 8,
+    "learning_rate": 0.1001303991139125,
+    "num_leaves": 80,
+    "subsample": 0.5780093202212182,
+    "colsample_bytree": 0.5779972601681014,
+    "min_child_weight": 0.00019517224641449495,
+    "reg_alpha": 2.1423021757741068,
+    "reg_lambda": 0.10129197956845731
+  },
+  "stacking_cv_folds": 5,
+  "calibration_method": "isotonic",
+  "optuna_n_trials": 1,
+  "cv_roc_auc_mean": 0.9054379193088871,
+  "cv_roc_auc_std": 0.04671782228612792,
+  "training_time_seconds": 32.0
+}

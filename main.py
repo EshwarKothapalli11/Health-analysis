@@ -86,6 +86,7 @@ else:
         mental_threshold = 0.5
         if use_lstm:
             print(f"[INFO] Loading BiLSTM mental health model from {os.path.basename(mental_model_path)}...")
+            print(f"Loading mental model from: {mental_model_path}")
             from training.models.mental_model import LSTMMentalHealthModel
             mental_model = LSTMMentalHealthModel.load(
                 mental_model_path,

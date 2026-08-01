@@ -64,6 +64,7 @@ try:
 
     # Mental: Deep Learning Architecture (.keras or .h5)
     print(f"[INFO] Loading Mental Health Deep Learning model ({os.path.basename(mental_model_path)})...")
+    print(f"Loading mental model from: {mental_model_path}")
     import keras
     from training.models.optimize_mental import Attention
     mental_model = keras.models.load_model(mental_model_path, custom_objects={'Attention': Attention}, compile=False)

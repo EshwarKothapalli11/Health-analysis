@@ -191,7 +191,7 @@ class LSTMMentalHealthModel:
         Load a saved model, tokenizer, and threshold.
 
         Args:
-            model_path: Path to .h5 model file.
+            model_path: Path to .keras or .h5 model file.
             tokenizer_path: Path to .pkl tokenizer file.
             threshold_path: Path to .json threshold file (optional).
 

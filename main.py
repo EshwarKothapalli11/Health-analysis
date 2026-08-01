@@ -23,9 +23,10 @@ os.makedirs(config.MODELS_DIR, exist_ok=True)
 os.makedirs(config.SCALERS_DIR, exist_ok=True)
 os.makedirs(config.PLOTS_DIR, exist_ok=True)
 
-# Paths — Diabetes & Heart use .pkl (Stacking Ensemble), Mental uses .h5 LSTM
+# Paths — Diabetes & Heart use .pkl (Stacking Ensemble), Mental uses .keras LSTM
 diabetes_model_path = os.path.join(config.MODELS_DIR, 'diabetes_best.pkl')
 heart_model_path = os.path.join(config.MODELS_DIR, 'heart_best.pkl')
+mental_model_keras_path = os.path.join(config.MODELS_DIR, 'mental_best.keras')
 mental_model_h5_path = os.path.join(config.MODELS_DIR, 'mental_best.h5')
 mental_threshold_path = os.path.join(config.MODELS_DIR, 'mental_threshold.json')
 
@@ -44,14 +45,19 @@ for path in [diabetes_model_path, heart_model_path,
     if not os.path.exists(path):
         missing_files.append(path)
 
-# Mental model: check LSTM .h5 first, then DistilBERT fallback
-use_lstm = os.path.exists(mental_model_h5_path) and os.path.exists(tokenizer_pkl_path)
+# Mental model: check .keras first, then .h5 fallback, then DistilBERT fallback
+mental_model_path = None
+if os.path.exists(mental_model_keras_path) and os.path.exists(tokenizer_pkl_path):
+    mental_model_path = mental_model_keras_path
+elif os.path.exists(mental_model_h5_path) and os.path.exists(tokenizer_pkl_path):
+    mental_model_path = mental_model_h5_path
+use_lstm = mental_model_path is not None
 use_distilbert_fallback = (
     os.path.isdir(mental_distilbert_dir) and os.path.isdir(mental_tokenizer_dir)
 )
 
 if not use_lstm and not use_distilbert_fallback:
-    missing_files.append(mental_model_h5_path)
+    missing_files.append(mental_model_keras_path)
 
 # Create FastAPI app instance
 app = FastAPI()
@@ -79,10 +85,10 @@ else:
         # Mental: LSTM (primary) or DistilBERT (fallback)
         mental_threshold = 0.5
         if use_lstm:
-            print("[INFO] Loading BiLSTM mental health model...")
+            print(f"[INFO] Loading BiLSTM mental health model from {os.path.basename(mental_model_path)}...")
             from training.models.mental_model import LSTMMentalHealthModel
             mental_model = LSTMMentalHealthModel.load(
-                mental_model_h5_path,
+                mental_model_path,
                 tokenizer_pkl_path,
                 mental_threshold_path,
             )

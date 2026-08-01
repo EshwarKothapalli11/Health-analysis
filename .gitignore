@@ -9,3 +9,6 @@ __pycache__/
 *.pth
 node_modules/
 data/
+!artifacts/models/*.pkl
+!artifacts/models/*.h5
+!artifacts/scalers/*.pkl
